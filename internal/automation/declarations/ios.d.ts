@@ -1165,6 +1165,12 @@ declare module "@swipt/api/ios/device" {
     readonly time: number;
   }
 
+  export interface DarwinNotification {
+    readonly name: string;
+    /** Unix milliseconds when Swipt received the notification. */
+    readonly time: number;
+  }
+
   export interface SimulatedLocation {
     readonly latitude: number;
     readonly longitude: number;
@@ -1180,6 +1186,15 @@ declare module "@swipt/api/ios/device" {
   export function applicationEvents(
     options?: CallOptions,
   ): AsyncIterable<ApplicationStateEvent>;
+  /**
+   * Observes the named Darwin notifications in receipt order. The system can
+   * coalesce repeated posts and does not identify the sender.
+   * @available apiLevel 6
+   */
+  export function darwinNotifications(
+    names: readonly string[],
+    options?: CallOptions,
+  ): AsyncIterable<DarwinNotification>;
   export function installedApplications(
     options?: CallOptions,
   ): Promise<InstalledApplication[]>;

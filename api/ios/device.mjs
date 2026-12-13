@@ -11,6 +11,7 @@ export const locked = undefined;
 export const displayState = undefined;
 export const unlock = outside;
 export const applicationEvents = outside;
+export const darwinNotifications = outside;
 export const installedApplications = outside;
 export const applicationIcon = outside;
 export const launchApplication = outside;

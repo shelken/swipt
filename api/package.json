@@ -1,9 +1,10 @@
 {
   "name": "@swipt/api",
   "version": "0.1.0",
-  "apiLevel": 5,
+  "apiLevel": 6,
   "oldestAPILevel": 2,
   "minimumIOSVersion": 17,
+  "minimumJailbrokenIOSVersion": 16.4,
   "minimumAndroidSDK": 34,
   "license": "GPL-3.0-or-later",
   "repository": {

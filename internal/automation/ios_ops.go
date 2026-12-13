@@ -431,6 +431,20 @@ func watchApplicationEvents(ctx context.Context, call *operation, publish func(a
 	return nil
 }
 
+func watchDarwinNotifications(ctx context.Context, call *operation, publish func(any), ended func(error)) error {
+	var names []string
+	if err := call.decode(1, &names); err != nil {
+		return err
+	}
+	phone := call.phone()
+	go func() {
+		ended(phone.WatchDarwinNotifications(ctx, names, func(event device.DarwinNotification) {
+			publish(map[string]any{"name": event.Name, "time": event.Time.UnixMilli()})
+		}))
+	}()
+	return nil
+}
+
 type strict struct {
 	value any
 }

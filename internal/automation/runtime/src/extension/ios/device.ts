@@ -1,6 +1,7 @@
 import type { ObservableState } from "@swipt/api";
 import type {
   ApplicationStateEvent,
+  DarwinNotification,
   DeviceInfo,
   DisplayState,
   InstalledApplication,
@@ -57,6 +58,29 @@ export const applicationEvents = (options?: Options) =>
     signalOf(check(options, [])),
     (value) => Object.freeze(value as ApplicationStateEvent),
   );
+export const darwinNotifications = (
+  names: readonly string[],
+  options?: Options,
+) => {
+  if (!Array.isArray(names) || names.length === 0) {
+    throw new TypeError(
+      "names must be a non-empty array of notification names",
+    );
+  }
+  for (const name of names) {
+    if (typeof name !== "string" || name === "" || name.includes("\0")) {
+      throw new TypeError(
+        "notification names must be non-empty strings without NUL",
+      );
+    }
+  }
+  return subscribe<DarwinNotification>(
+    "device.darwinNotifications",
+    [names],
+    signalOf(check(options, [])),
+    (value) => Object.freeze(value as DarwinNotification),
+  );
+};
 export const installedApplications = (options?: Options) =>
   invoke<InstalledApplication[]>("device.installedApplications", [], {
     signal: signalOf(check(options, [])),

@@ -69,9 +69,10 @@ var deviceOperations = map[string]operationFunc{
 }
 
 var deviceSubscriptions = map[string]subscriptionFunc{
-	"device.state":             watchDeviceState,
-	"device.applicationEvents": watchApplicationEvents,
-	"process.resourceUsage":    watchResourceUsage,
+	"device.state":               watchDeviceState,
+	"device.applicationEvents":   watchApplicationEvents,
+	"device.darwinNotifications": watchDarwinNotifications,
+	"process.resourceUsage":      watchResourceUsage,
 }
 
 var retriedOperations = []string{

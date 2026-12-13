@@ -33,6 +33,7 @@ type darwinNotifications struct {
 	access   sync.Mutex
 	watchers map[chan struct{}]struct{}
 	active   *notificationRelay
+	groups   map[string]*notificationGroup
 	failedAt time.Time
 
 	displayPosted   uint64
@@ -52,7 +53,9 @@ type notificationRelay struct {
 }
 
 func newDarwinNotifications(c *conn) *darwinNotifications {
-	return &darwinNotifications{conn: c, watchers: make(map[chan struct{}]struct{})}
+	return &darwinNotifications{
+		conn: c, watchers: make(map[chan struct{}]struct{}), groups: make(map[string]*notificationGroup),
+	}
 }
 
 func (d *darwinNotifications) startLocked(force bool) *notificationRelay {

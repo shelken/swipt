@@ -220,6 +220,7 @@ export function loadProject(root: string) {
     apiLevel: number;
     oldestAPILevel: number;
     minimumIOSVersion: number;
+    minimumJailbrokenIOSVersion?: number;
     minimumAndroidSDK: number;
   } = JSON.parse(fs.readFileSync(apiManifest, "utf8"));
   if (api.apiLevel < platformsAPILevel) {
@@ -260,8 +261,7 @@ export function loadProject(root: string) {
     if (Array.isArray(declared.ios)) {
       usesExtendedPlatform = true;
     }
-    const oldest = parseVersion(api.minimumIOSVersion);
-    if (entries.length === 0 || oldest === undefined) {
+    if (entries.length === 0) {
       throw new Error(t("project.invalidPlatforms"));
     }
     const iosKeys = new Set(["minimumVersion", "belowVersion", "jailbroken"]);
@@ -280,8 +280,15 @@ export function loadProject(root: string) {
           }),
         );
       }
+      let minimumIOSVersion = api.minimumIOSVersion;
       if (entry.jailbroken === true) {
         usesExtendedPlatform = true;
+        minimumIOSVersion =
+          api.minimumJailbrokenIOSVersion ?? api.minimumIOSVersion;
+      }
+      const oldest = parseVersion(minimumIOSVersion);
+      if (oldest === undefined) {
+        throw new Error(t("project.invalidPlatforms"));
       }
       let minimumVersion = oldest;
       if (entry.minimumVersion !== undefined) {
@@ -293,7 +300,7 @@ export function loadProject(root: string) {
         if (parsed === undefined || !versionAtLeast(parsed, oldest)) {
           throw new Error(
             t("project.invalidMinimumIOSVersion", {
-              version: api.minimumIOSVersion,
+              version: minimumIOSVersion,
             }),
           );
         }
@@ -312,7 +319,7 @@ export function loadProject(root: string) {
         if (parsed === undefined || versionAtLeast(minimumVersion, parsed)) {
           throw new Error(
             t("project.invalidMinimumIOSVersion", {
-              version: api.minimumIOSVersion,
+              version: minimumIOSVersion,
             }),
           );
         }
