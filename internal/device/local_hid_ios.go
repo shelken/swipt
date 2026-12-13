@@ -14,6 +14,7 @@ import (
 	"context"
 	"runtime/cgo"
 	"strconv"
+	"time"
 	"unsafe"
 
 	E "github.com/sagernet/sing/common/exceptions"
@@ -77,6 +78,12 @@ func (h *localHID) PrepareKeyboard(ctx context.Context) error {
 	}
 	h.keyboard = keyboard
 	return nil
+}
+
+// On 20H392 a UISwitch ignored 1 ms local taps at its activation point
+// but switched when the contact lasted 40 ms.
+func (h *localHID) TapDuration() time.Duration {
+	return 40 * time.Millisecond
 }
 
 func (h *localHID) SetTouches(_ context.Context, touches []hid.Touch, edge hid.Edge) error {

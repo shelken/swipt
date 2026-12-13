@@ -90,6 +90,10 @@ func (c *Client) PrepareTouches(ctx context.Context) error {
 	return nil
 }
 
+func (c *Client) TapDuration() time.Duration {
+	return time.Millisecond
+}
+
 func (c *Client) SetTouches(ctx context.Context, touches []Touch, edge Edge) error {
 	eventType := uint64(digitizerPosition)
 	if len(c.touches) == 0 {

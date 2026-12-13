@@ -33,7 +33,7 @@ func (a Aim) String() string {
 
 func (p *Phone) Tap(ctx context.Context, ref string, timeout time.Duration) error {
 	return p.aimed(ctx, ref, timeout, "tap", func(ctx context.Context, s *axSession, _ *PhoneNode, at Point) error {
-		return s.tap(ctx, at, 1, 0)
+		return s.tap(ctx, at)
 	})
 }
 

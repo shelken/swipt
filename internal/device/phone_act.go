@@ -56,10 +56,10 @@ type axSession struct {
 	reread    SnapshotOptions
 }
 
-func (s *axSession) tap(ctx context.Context, at Point, count int, hold time.Duration) error {
+func (s *axSession) tap(ctx context.Context, at Point) error {
 	s.acted = true
 	return s.grant.send(func(input hidInput) error {
-		return tap(ctx, s.geometry, input, at, count, hold)
+		return tap(ctx, s.geometry, input, at, 1)
 	})
 }
 
@@ -189,7 +189,7 @@ func (s *axSession) focus(ctx context.Context, target *PhoneNode, at Point) (*Ph
 	if before != nil && *before == target.AX.Ref {
 		return target, nil
 	}
-	if err = s.tap(ctx, at, 1, 0); err != nil {
+	if err = s.tap(ctx, at); err != nil {
 		return nil, err
 	}
 	var focused *accessibility.ElementRef
@@ -405,7 +405,7 @@ func (p *Phone) TapPoint(ctx context.Context, at Point, count int) error {
 			return err
 		}
 		return p.gesture(ctx, c, func(input hidInput) error {
-			return tap(ctx, geometry, input, at, count, 0)
+			return tap(ctx, geometry, input, at, count)
 		})
 	}})
 }

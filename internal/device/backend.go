@@ -18,6 +18,7 @@ import (
 
 type hidInput interface {
 	PrepareTouches(ctx context.Context) error
+	TapDuration() time.Duration
 	PrepareKeyboard(ctx context.Context) error
 	SetTouches(ctx context.Context, touches []hid.Touch, edge hid.Edge) error
 	LiftTouches(ctx context.Context, touches []hid.Touch) error

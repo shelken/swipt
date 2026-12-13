@@ -21,7 +21,6 @@ const (
 	dragSteps     = 6
 	dragStep      = 10 * time.Millisecond
 	dragHold      = 40 * time.Millisecond
-	tapHold       = 1 * time.Millisecond
 	doubleTapGap  = 80 * time.Millisecond
 	pinchGap      = 200.0
 	pinchOverlap  = 1.0
@@ -346,7 +345,7 @@ func (m *touchMapper) gesture(ctx context.Context, event rfb.ViewerGesture) erro
 					return err
 				}
 			}
-			if err := m.tap(ctx, at, tapHold); err != nil {
+			if err := m.tap(ctx, at, m.input.TapDuration()); err != nil {
 				return err
 			}
 		}

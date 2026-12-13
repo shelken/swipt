@@ -29,10 +29,8 @@ type TouchSample struct {
 	T    time.Duration
 }
 
-func tap(ctx context.Context, geometry phoneGeometry, input hidInput, at Point, count int, hold time.Duration) error {
-	if hold <= 0 {
-		hold = tapHold
-	}
+func tap(ctx context.Context, geometry phoneGeometry, input hidInput, at Point, count int) error {
+	hold := input.TapDuration()
 	touch := []hid.Touch{geometry.touch(at)}
 	for index := range max(count, 1) {
 		if index > 0 {
