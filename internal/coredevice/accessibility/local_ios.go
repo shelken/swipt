@@ -33,6 +33,11 @@ const (
 // 0x24fe47d48, 0x24fe47dc8).
 const errorTimedOut = 10
 
+// Before the app is ready to be probed, UIAccessibility returns -25218
+// from the attribute callbacks (20H392 0x19dadfb1c, 0x19dae28f8). AXPTranslator
+// maps it to 18 (20H392 AccessibilityPlatformTranslation 0x1fbc13bc0).
+const errorAppNotReady = 18
+
 // AXPTranslator is a process-wide singleton. On iOS 17.3.1 a press on a
 // stopped Calculator waited past 23 s with a 6 s AX messaging timeout, then
 // pressed the button when Calculator resumed. AXElement.press can perform
@@ -103,8 +108,18 @@ func (t *localTransport) await(ctx context.Context, request remoteRequest, wait 
 	done := make(chan reply, 1)
 	go func() {
 		defer func() { <-localTranslator }()
-		response, err := t.process(request, time.Until(deadline))
-		done <- reply{response, err}
+		for limit.Err() == nil {
+			response, err := t.process(request, time.Until(deadline))
+			if err != nil || response.code != errorAppNotReady || request.kind != requestAttribute && request.kind != requestAttributes {
+				done <- reply{response, err}
+				return
+			}
+			select {
+			case <-limit.Done():
+				return
+			case <-time.After(50 * time.Millisecond):
+			}
+		}
 	}()
 	select {
 	case result := <-done:
