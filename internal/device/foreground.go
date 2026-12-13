@@ -123,6 +123,10 @@ func (f *foreground) read(ctx context.Context) (frontApplication, error) {
 func (f *foreground) saw(front frontApplication) frontApplication {
 	f.access.Lock()
 	defer f.access.Unlock()
+	return f.sawLocked(front)
+}
+
+func (f *foreground) sawLocked(front frontApplication) frontApplication {
 	if !front.at.After(f.current.at) {
 		return f.current
 	}
@@ -321,6 +325,9 @@ func (f *remoteForeground) readShown(ctx context.Context) (frontApplication, map
 	}
 	candidates := shown
 	if asked.After(f.shownAt) {
+		if springboard != 0 {
+			f.conn.springboard.Store(springboard)
+		}
 		fresh := make(map[uint64]string)
 		for pid, bundleID := range shown {
 			if _, held := f.shown[pid]; !held {
@@ -427,7 +434,13 @@ func (f *remoteForeground) track(ctx context.Context) {
 	for {
 		select {
 		case state := <-pushes:
-			launched := f.record(state)
+			launched, frontExited := f.record(state)
+			// When the app in front was uninstalled under the wireless data
+			// alert, Instruments sent Terminated without a final change of
+			// role from runningboardd (iOS 27.3 24C65).
+			if frontExited && f.following.Load() {
+				f.settleRoles(ctx, state.At, "termination")
+			}
 			if state.At.Before(backlog) {
 				continue
 			}
@@ -629,14 +642,19 @@ func (f *remoteForeground) role(ctx context.Context, entry roleEntry) {
 	if !found || !changed || !numbered || end <= 0 || err != nil {
 		return
 	}
+	at, bundleID := entry.at, head[:end]
 	f.access.Lock()
 	if entry.continuous <= f.roles[pid] {
 		f.access.Unlock()
 		return
 	}
 	f.roles[pid] = entry.continuous
+	if role == focalRole {
+		f.focal[pid] = focalApp{bundleID: bundleID, since: entry.continuous}
+	} else {
+		delete(f.focal, pid)
+	}
 	f.access.Unlock()
-	at, bundleID := entry.at, head[:end]
 	f.conn.connection.trace(at, "role", bundleID+" pid "+pidText+" "+role, time.Since(at))
 	if role == focalRole {
 		if err = f.relist(ctx, bundleID); err != nil {
@@ -645,13 +663,12 @@ func (f *remoteForeground) role(ctx context.Context, entry roleEntry) {
 			}
 		}
 	}
+	f.settleRoles(ctx, at, "role")
+}
+
+func (f *remoteForeground) settleRoles(ctx context.Context, at time.Time, via string) {
 	f.access.Lock()
-	if role == focalRole {
-		f.focal[pid] = focalApp{bundleID: bundleID, since: entry.continuous}
-	} else {
-		delete(f.focal, pid)
-	}
-	front := frontApplication{bundleID: springboardBundleID, at: at, via: "role"}
+	front := frontApplication{bundleID: springboardBundleID, at: at, via: via}
 	var latest uint64
 	for it, app := range f.focal {
 		if !f.listed[app.bundleID] {
@@ -661,19 +678,23 @@ func (f *remoteForeground) role(ctx context.Context, entry roleEntry) {
 			latest, front.pid, front.bundleID = app.since, it, app.bundleID
 		}
 	}
+	if front.pid != 0 {
+		f.sawLocked(front)
+		f.access.Unlock()
+		return
+	}
 	f.access.Unlock()
-	if front.pid == 0 {
-		if front.pid, err = f.conn.springboardPID(ctx); err != nil {
-			if ctx.Err() == nil {
-				f.conn.logger.Debug(E.Cause(err, "find SpringBoard"))
-			}
-			return
+	var err error
+	if front.pid, err = f.conn.springboardPID(ctx); err != nil {
+		if ctx.Err() == nil {
+			f.conn.logger.Debug(E.Cause(err, "find SpringBoard"))
 		}
+		return
 	}
 	f.saw(front)
 }
 
-func (f *remoteForeground) record(state instruments.AppState) (launched string) {
+func (f *remoteForeground) record(state instruments.AppState) (launched string, frontExited bool) {
 	f.access.Lock()
 	defer f.access.Unlock()
 	_, known := f.paths[state.PID]
@@ -681,15 +702,15 @@ func (f *remoteForeground) record(state instruments.AppState) (launched string) 
 		delete(f.paths, state.PID)
 		delete(f.focal, state.PID)
 		delete(f.roles, state.PID)
-		return ""
+		return "", state.PID == f.current.pid
 	}
 	if state.Path != "" {
 		f.paths[state.PID] = state.Path
 	}
 	if state.State != "Running" || known {
-		return ""
+		return "", false
 	}
-	return f.bundles[state.Path]
+	return f.bundles[state.Path], false
 }
 
 type AppEvent struct {
