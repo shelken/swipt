@@ -304,7 +304,7 @@ func rememberDiscovered(stored map[string]string, found []publishedService) bool
 			continue
 		}
 		parsedCurrent, urlErr := url.Parse(current.url)
-		if urlErr == nil && current.token == "" && current.url != it.url && strings.HasSuffix(strings.ToLower(parsedCurrent.Hostname()), ".local") {
+		if urlErr == nil && current.token == "" && !strings.EqualFold(current.url, it.url) && strings.HasSuffix(strings.ToLower(parsedCurrent.Hostname()), ".local") {
 			stored[name] = it.url
 			changed = true
 		}
